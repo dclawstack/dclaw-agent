@@ -58,13 +58,14 @@ async def run_in_background(run_id: UUID, agent_id: UUID) -> None:
         await execute_agent(session, run, agent)
 
 
-@router.post("/{agent_id}/runs", response_model=AgentRunOut)
-async def create_run(
+async def create_run_for_agent(
     agent_id: UUID,
     payload: AgentRunCreate,
-    session: AsyncSession = Depends(get_session),
-    current: User = Depends(get_current_user),
+    session: AsyncSession,
+    current: User,
 ) -> AgentRun:
+    """Shared by the agents router (POST /agents/{id}/runs) and by the
+    legacy runs router (POST /runs/{id}/runs)."""
     result = await session.execute(
         select(AgentDefinition).where(AgentDefinition.id == agent_id)
     )
@@ -91,6 +92,16 @@ async def create_run(
         supervisor.schedule(run.id, lambda: run_in_background(run.id, agent.id))
 
     return run
+
+
+@router.post("/{agent_id}/runs", response_model=AgentRunOut)
+async def create_run(
+    agent_id: UUID,
+    payload: AgentRunCreate,
+    session: AsyncSession = Depends(get_session),
+    current: User = Depends(get_current_user),
+) -> AgentRun:
+    return await create_run_for_agent(agent_id, payload, session, current)
 
 
 async def _load_owned_run(

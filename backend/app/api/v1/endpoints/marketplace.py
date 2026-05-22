@@ -16,10 +16,6 @@ from app.schemas.agent import MarketplaceAgentOut
 router = APIRouter()
 
 
-def _short_owner_name(owner_id: uuid.UUID) -> str:
-    return f"user-{str(owner_id)[:8]}"
-
-
 def _install_count_subq():
     return (
         select(
@@ -39,8 +35,13 @@ async def list_marketplace(
 ) -> list[dict]:
     install_counts = _install_count_subq()
     stmt = (
-        select(AgentDefinition, func.coalesce(install_counts.c.install_count, 0))
+        select(
+            AgentDefinition,
+            func.coalesce(install_counts.c.install_count, 0),
+            User.display_name,
+        )
         .outerjoin(install_counts, install_counts.c.agent_id == AgentDefinition.id)
+        .outerjoin(User, User.id == AgentDefinition.owner_id)
         .where(AgentDefinition.is_public.is_(True))
     )
     if search:
@@ -56,11 +57,11 @@ async def list_marketplace(
             "id": agent.id,
             "name": agent.name,
             "description": agent.description,
-            "owner_name": _short_owner_name(agent.owner_id),
+            "owner_name": display_name or f"user-{str(agent.owner_id)[:8]}",
             "install_count": int(count),
             "created_at": agent.created_at,
         }
-        for agent, count in result.all()
+        for agent, count, display_name in result.all()
     ]
 
 

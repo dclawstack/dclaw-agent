@@ -6,15 +6,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
 from app.api.v1.endpoints.auth import get_current_user
-from app.models.agent import AgentDefinition
+from app.api.v1.endpoints.runs import create_run_for_agent
+from app.models.agent import AgentDefinition, AgentRun
 from app.models.user import User
 from app.schemas.agent import (
     AgentDefinitionCreate,
     AgentDefinitionOut,
     AgentDefinitionUpdate,
+    AgentRunCreate,
+    AgentRunOut,
 )
 
 router = APIRouter()
+
+
+@router.post("/{agent_id}/runs", response_model=AgentRunOut)
+async def create_agent_run(
+    agent_id: UUID,
+    payload: AgentRunCreate,
+    session: AsyncSession = Depends(get_session),
+    current: User = Depends(get_current_user),
+) -> AgentRun:
+    return await create_run_for_agent(agent_id, payload, session, current)
 
 
 async def _require_owner(
