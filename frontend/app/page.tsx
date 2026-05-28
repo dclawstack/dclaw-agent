@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { getStoredUser, type User } from "@/lib/auth";
+// Demo seed/clear — delete this import and the <DemoControls /> usage below to remove.
+import DemoControls from "@/components/DemoControls";
 
 export default function Home() {
   // Default to Landing for SSR + first paint so crawlers and anon users get
@@ -28,6 +30,8 @@ function Landing() {
   return (
     <>
       <Hero />
+      {/* Demo seed/clear panel — remove this line + the import to drop the feature. */}
+      <DemoControls />
       <SocialProof />
       <Features />
       <HowItWorks />
@@ -374,6 +378,10 @@ function Dashboard({ name }: { name: string }) {
         Welcome back, {name}
       </h1>
       <p className="text-lg text-gray-600 mb-8">Jump back into your work.</p>
+      {/* Demo seed/clear panel — remove this line + the import to drop the feature. */}
+      <div className="mb-6 -mx-8">
+        <DemoControls />
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <DashboardCard href="/agents" title="My Agents" desc="View and manage your agents" />
         <DashboardCard href="/builder" title="Agent Builder" desc="Create agents on a visual canvas" />
