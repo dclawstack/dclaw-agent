@@ -1,38 +1,33 @@
 replicaCount: 1
-
 image:
   backend:
-    repository: ghcr.io/dclawstack/dclaw-agent-backend
-    tag: latest
-    pullPolicy: IfNotPresent
+    repository: dclaw-agent-backend
+    tag: local-1779986845
+    pullPolicy: Never
   frontend:
-    repository: ghcr.io/dclawstack/dclaw-agent-frontend
-    tag: latest
-    pullPolicy: IfNotPresent
-
+    repository: dclaw-agent-frontend
+    tag: local-1779986845
+    pullPolicy: Never
 service:
   backend:
     type: ClusterIP
-    port: 8000
+    port: 8003
   frontend:
-    type: ClusterIP
-    port: 3000
-
+    type: NodePort
+    port: 3003
+    nodePort: 30053
 ingress:
   enabled: false
-  className: ""
-  annotations: {}
-  hosts: []
-  tls: []
-
-resources: {}
-
-autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 5
-  targetCPUUtilizationPercentage: 80
-
-nodeSelector: {}
-tolerations: []
-affinity: {}
+secret:
+  data:
+    DATABASE_URL: "postgresql+asyncpg://postgres:postgres@dclaw-shared-postgres:5432/dclaw_agent"
+    APP_ENV: "production"
+    SECRET_KEY: "dev-secret-change-me"
+    OLLAMA_URL: "http://ollama:11434"
+    OPENROUTER_API_KEY: ""
+    NEXT_PUBLIC_API_URL: ""
+resources:
+  requests: { cpu: 10m, memory: 128Mi }
+  limits:   { cpu: 300m, memory: 384Mi }
+strategy:
+  type: Recreate
