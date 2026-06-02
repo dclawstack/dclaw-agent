@@ -424,6 +424,7 @@ export default function TeamsPage() {
                 Name
               </label>
               <input
+                aria-label="Team name"
                 type="text"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
@@ -436,6 +437,7 @@ export default function TeamsPage() {
                 Description
               </label>
               <input
+                aria-label="Team description"
                 type="text"
                 value={formDesc}
                 onChange={(e) => setFormDesc(e.target.value)}
@@ -458,6 +460,7 @@ export default function TeamsPage() {
                       {idx + 1}.
                     </span>
                     <input
+                      aria-label="Step role"
                       type="text"
                       value={step.role}
                       onChange={(e) =>
@@ -471,6 +474,7 @@ export default function TeamsPage() {
                       className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                     />
                     <select
+                      aria-label="Step agent"
                       value={step.agent_id}
                       onChange={(e) =>
                         setFormSteps((prev) =>

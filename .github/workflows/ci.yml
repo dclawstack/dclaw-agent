@@ -17,6 +17,29 @@ on:
       - 'PATCHES.md'
 
 jobs:
+  backend-unit-tests:
+    name: backend unit tests (no Postgres)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install uv
+        run: pip install uv
+      - name: Install dependencies
+        working-directory: ./backend
+        run: uv pip install --system -r requirements.txt
+      - name: Run pure-logic tests (no database)
+        working-directory: ./backend
+        # `-m unit` selects tests with no DB dependency; the autouse setup_db
+        # fixture skips provisioning when no client/auth_user fixture is used,
+        # so this job needs no Postgres service.
+        run: python -m pytest -m unit -v --tb=short
+      - name: Type check
+        working-directory: ./backend
+        run: pip install mypy && mypy app --ignore-missing-imports || true
+
   backend-tests:
     runs-on: ubuntu-latest
     services:

@@ -93,11 +93,13 @@ function BuilderInner() {
       <header className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
         <div className="flex items-center gap-3">
           <input
+            aria-label="Agent name"
             className="text-lg font-semibold border rounded px-2 py-1"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <input
+            aria-label="Agent description"
             className="text-sm text-gray-500 border rounded px-2 py-1"
             placeholder="Description"
             value={description}

@@ -22,3 +22,9 @@ dependencies = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
+
+[tool.pytest.ini_options]
+markers = [
+    "unit: pure-logic test with no database dependency (runs without Postgres)",
+    "db: test that requires a Postgres database",
+]

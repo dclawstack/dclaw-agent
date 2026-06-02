@@ -6,6 +6,8 @@ from app.core.config import settings
 _engine_kwargs: dict = {"echo": False, "future": True}
 if settings.is_sqlite:
     _engine_kwargs["connect_args"] = {"check_same_thread": False}
+else:
+    _engine_kwargs.update(pool_size=10, max_overflow=20, pool_pre_ping=True)
 
 engine = create_async_engine(settings.database_url, **_engine_kwargs)
 AsyncSessionLocal = sessionmaker(

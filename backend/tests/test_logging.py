@@ -1,9 +1,12 @@
 """Tests for plan item 0.7 — structured logging."""
 import json
 
+import pytest
 import structlog
 
 from app.core.logging import configure_logging, get_logger
+
+pytestmark = pytest.mark.unit
 
 
 def test_log_renders_json_with_required_fields(capsys):

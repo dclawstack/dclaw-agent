@@ -367,11 +367,13 @@ function AgentBuilderInner() {
               ← Agents
             </button>
             <input
+              aria-label="Agent name"
               className="text-lg font-semibold border rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             <input
+              aria-label="Agent description"
               className="text-sm text-gray-400 border rounded-lg px-3 py-1.5 w-64 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               placeholder="Description (optional)"
               value={description}

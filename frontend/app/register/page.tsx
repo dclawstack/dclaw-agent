@@ -33,6 +33,7 @@ function RegisterForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <input
+        aria-label="Display name"
         type="text"
         required
         placeholder="Display name"
@@ -41,6 +42,7 @@ function RegisterForm() {
         className="w-full border rounded px-3 py-2"
       />
       <input
+        aria-label="Email"
         type="email"
         required
         placeholder="Email"
@@ -49,6 +51,7 @@ function RegisterForm() {
         className="w-full border rounded px-3 py-2"
       />
       <input
+        aria-label="Password"
         type="password"
         required
         minLength={8}

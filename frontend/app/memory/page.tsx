@@ -230,6 +230,7 @@ function LearnTab({ scope }: { scope: string }) {
         </p>
         <div className="space-y-3">
           <textarea
+            aria-label="Text to learn preferences from"
             rows={5}
             className="w-full border rounded-lg px-3 py-2 text-sm"
             placeholder='e.g. "I prefer dark mode. I always use TypeScript. I like concise responses."'
@@ -238,6 +239,7 @@ function LearnTab({ scope }: { scope: string }) {
           />
           <div className="flex gap-3 items-center">
             <input
+              aria-label="Session ID"
               className="border rounded-lg px-3 py-1.5 text-sm w-48"
               placeholder="Session ID (optional)"
               value={sessionId}
@@ -294,6 +296,7 @@ function LearnTab({ scope }: { scope: string }) {
         <div className="flex gap-3 items-center">
           <label className="text-sm text-gray-700">Keep at most</label>
           <input
+            aria-label="Maximum memories to keep"
             type="number"
             min={1}
             className="border rounded-lg px-3 py-1.5 text-sm w-24"
@@ -490,6 +493,7 @@ export default function MemoryInspectorPage() {
       <div className="flex items-center gap-2 mb-4">
         <label className="text-sm text-gray-600">Scope:</label>
         <input
+          aria-label="Scope"
           className="border rounded-lg px-3 py-1.5 text-sm"
           value={scopeInput}
           onChange={(e) => setScopeInput(e.target.value)}
@@ -529,6 +533,7 @@ export default function MemoryInspectorPage() {
                     Scope
                   </label>
                   <input
+                    aria-label="Scope"
                     className="w-full border rounded-lg px-3 py-2 text-sm"
                     value={addScope}
                     onChange={(e) => setAddScope(e.target.value)}
@@ -540,6 +545,7 @@ export default function MemoryInspectorPage() {
                     Type
                   </label>
                   <select
+                    aria-label="Type"
                     className="w-full border rounded-lg px-3 py-2 text-sm"
                     value={addType}
                     onChange={(e) =>
@@ -558,6 +564,7 @@ export default function MemoryInspectorPage() {
                     Key
                   </label>
                   <input
+                    aria-label="Key"
                     className="w-full border rounded-lg px-3 py-2 text-sm"
                     value={addKey}
                     onChange={(e) => setAddKey(e.target.value)}
@@ -569,6 +576,7 @@ export default function MemoryInspectorPage() {
                     Importance (0.0 – 1.0)
                   </label>
                   <input
+                    aria-label="Importance (0.0 – 1.0)"
                     type="number"
                     min={0}
                     max={1}
@@ -585,6 +593,7 @@ export default function MemoryInspectorPage() {
                     Content
                   </label>
                   <textarea
+                    aria-label="Content"
                     rows={3}
                     className="w-full border rounded-lg px-3 py-2 text-sm"
                     value={addContent}
@@ -629,6 +638,7 @@ export default function MemoryInspectorPage() {
               ))}
             </div>
             <input
+              aria-label="Search query"
               className="border rounded-lg px-3 py-1.5 text-sm flex-1 min-w-48"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -700,6 +710,7 @@ export default function MemoryInspectorPage() {
                       <td className="px-4 py-3 text-gray-700 max-w-[280px]">
                         {editingId === mem.id ? (
                           <textarea
+                            aria-label="Edit content"
                             rows={2}
                             className="w-full border rounded px-2 py-1 text-xs"
                             value={editContent}
@@ -712,6 +723,7 @@ export default function MemoryInspectorPage() {
                       <td className="px-4 py-3">
                         {editingId === mem.id ? (
                           <input
+                            aria-label="Edit importance"
                             type="number"
                             min={0}
                             max={1}
