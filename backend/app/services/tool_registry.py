@@ -8,6 +8,9 @@ from typing import Any
 
 import httpx
 
+from app.core.config import settings
+from app.core.ssrf import SSRFError, assert_url_safe
+
 BUILTIN_TOOLS = [
     {
         "slug": "web_search",
@@ -139,8 +142,15 @@ async def _execute_api_caller(inputs: dict[str, Any]) -> dict[str, Any]:
     method = inputs.get("method", "GET").upper()
     headers = inputs.get("headers") or {}
     body = inputs.get("body")
+    # SSRF guard: reject URLs that resolve to internal/metadata addresses before
+    # making any request. follow_redirects stays off (httpx default) so a 3xx
+    # can't bounce us to an internal host post-validation.
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        assert_url_safe(url)
+    except SSRFError as exc:
+        return {"error": f"Blocked URL: {exc}"}
+    try:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             if method == "GET":
                 resp = await client.get(url, headers=headers)
             elif method == "POST":
@@ -181,6 +191,14 @@ def _execute_file_reader(inputs: dict[str, Any]) -> dict[str, Any]:
 
 
 def _execute_code_executor(inputs: dict[str, Any]) -> dict[str, Any]:
+    # RCE guard: this runs arbitrary user-supplied Python via subprocess with no
+    # sandbox. Disabled by default — only enable behind a hardened, network-
+    # isolated, resource-capped sandbox (set CODE_EXECUTOR_ENABLED=true).
+    if not settings.code_executor_enabled:
+        return {
+            "error": "code_executor is disabled. It executes arbitrary code and "
+            "must run inside a sandbox; set CODE_EXECUTOR_ENABLED=true to enable."
+        }
     code = inputs.get("code", "")
     timeout = min(int(inputs.get("timeout", 5) or 5), 30)
     try:

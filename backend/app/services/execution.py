@@ -6,6 +6,7 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.ssrf import SSRFError, assert_url_safe
 from app.models.agent import AgentDefinition, AgentRun, StepLog
 
 
@@ -107,7 +108,14 @@ async def call_tool(config: dict[str, Any], inputs: dict[str, Any]) -> dict[str,
     url = config.get("url", "")
     method = config.get("method", "GET")
     headers = config.get("headers", {})
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    # SSRF guard: the tool URL comes from user-defined node config; block URLs
+    # that resolve to internal/metadata addresses before any request.
+    try:
+        assert_url_safe(url)
+    except SSRFError as exc:
+        return {"error": f"Blocked URL: {exc}"}
+    # follow_redirects off so a 3xx can't bounce to an internal host post-check.
+    async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
         if method.upper() == "POST":
             resp = await client.post(url, json=inputs, headers=headers)
         else:
