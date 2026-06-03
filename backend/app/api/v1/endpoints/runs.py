@@ -152,26 +152,30 @@ async def cancel_run(
 async def stream_run(
     run_id: UUID,
     session: AsyncSession = Depends(get_session),
+    current: User = Depends(get_current_user),
 ) -> StreamingResponse:
-    result = await session.execute(
-        select(AgentRun).where(AgentRun.id == run_id)
-    )
-    run = result.scalar_one_or_none()
-    if not run:
-        raise HTTPException(status_code=404, detail="Run not found")
+    # Authenticate and verify ownership before streaming (endpoint was previously
+    # open — any caller could stream any run). _load_owned_run 404s/403s as needed.
+    await _load_owned_run(run_id, current, session)
 
     async def event_generator():
-        yield f"event: run_started\ndata: {{\"run_id\":\"{run_id}\"}}\n\n"
-        for _ in range(60):
-            await session.refresh(run)
-            if run.status in ("completed", "failed", "cancelled"):
-                yield (
-                    f"event: run_completed\ndata: "
-                    f"{{\"status\":\"{run.status}\",\"duration_ms\":{run.duration_ms or 0}}}\n\n"
+        # Use a dedicated session for the polling loop: the request-scoped session
+        # is closed once the streaming response starts, so it can't be used here.
+        async with AsyncSessionLocal() as gen_session:
+            yield f"event: run_started\ndata: {{\"run_id\":\"{run_id}\"}}\n\n"
+            for _ in range(60):
+                result = await gen_session.execute(
+                    select(AgentRun).where(AgentRun.id == run_id)
                 )
-                return
-            await asyncio.sleep(1)
-        yield f"event: run_completed\ndata: {{\"status\":\"timeout\"}}\n\n"
+                run = result.scalar_one_or_none()
+                if run and run.status in ("completed", "failed", "cancelled"):
+                    yield (
+                        f"event: run_completed\ndata: "
+                        f"{{\"status\":\"{run.status}\",\"duration_ms\":{run.duration_ms or 0}}}\n\n"
+                    )
+                    return
+                await asyncio.sleep(1)
+            yield f"event: run_completed\ndata: {{\"status\":\"timeout\"}}\n\n"
 
     return StreamingResponse(
         event_generator(), media_type="text/event-stream"

@@ -12,6 +12,14 @@ import { useState } from "react";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
+type SeedUser = {
+  id: string;
+  email: string;
+  display_name: string;
+  is_active: boolean;
+  created_at: string;
+};
+
 type SeedResult = {
   status: string;
   demo_email?: string;
@@ -22,6 +30,8 @@ type SeedResult = {
   installs?: number;
   runs?: number;
   team_runs?: number;
+  access_token?: string;
+  user?: SeedUser;
 };
 
 type ClearResult = {
@@ -52,20 +62,26 @@ export default function DemoControls() {
     setMsg(null);
     try {
       const r = await postJson<SeedResult>("/api/v1/agent/demo/seed");
+      if (r.access_token && r.user) {
+        localStorage.setItem("dclaw_token", r.access_token);
+        localStorage.setItem("dclaw_user", JSON.stringify(r.user));
+        window.dispatchEvent(new Event("dclaw-auth-changed"));
+      }
       if (r.status === "seeded") {
         setMsg(
           `Seeded ${r.agents} agents, ${r.teams} teams, ${r.runs} runs, ` +
             `${r.team_runs} team runs, ${r.memories} memories, ${r.installs} installs. ` +
-            `Sign in as ${r.demo_email} / ${r.demo_password}`
+            `Signed in as ${r.demo_email}. Reloading…`
         );
       } else {
         setMsg(
-          `Demo data already present. Sign in as ${r.demo_email} / ${r.demo_password}`
+          `Demo data already present. Signed in as ${r.demo_email}. Reloading…`
         );
       }
+      // Reload so every page picks up the new auth and renders the seeded data.
+      setTimeout(() => window.location.reload(), 600);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Seed failed");
-    } finally {
       setBusy(null);
     }
   }
@@ -77,16 +93,34 @@ export default function DemoControls() {
     setMsg(null);
     try {
       const r = await postJson<ClearResult>("/api/v1/agent/demo/clear");
+      // If the active session was the demo user, drop the stale token.
+      try {
+        const raw = localStorage.getItem("dclaw_user");
+        if (raw && JSON.parse(raw)?.email === "demo@dclawstack.io") {
+          localStorage.removeItem("dclaw_token");
+          localStorage.removeItem("dclaw_user");
+          window.dispatchEvent(new Event("dclaw-auth-changed"));
+        }
+      } catch {
+        /* ignore */
+      }
       setMsg(
         `Cleared ${r.agents} agents, ${r.teams} teams, ${r.memories} memories, ` +
-          `${r.runs} runs, ${r.team_runs} team runs, ${r.user} user.`
+          `${r.runs} runs, ${r.team_runs} team runs, ${r.user} user. Reloading…`
       );
+      setTimeout(() => window.location.reload(), 600);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Clear failed");
-    } finally {
       setBusy(null);
     }
   }
+
+  // These buttons hit privileged seed/clear endpoints. Only surface them when
+  // demo mode is explicitly enabled — the backend independently gates the same
+  // endpoints behind DEMO_ENABLED (404 otherwise), so this hides what would be
+  // dead, misleading UI on the public landing page. (Guard placed after hooks to
+  // satisfy the rules of hooks.)
+  if (process.env.NEXT_PUBLIC_DEMO_ENABLED !== "true") return null;
 
   return (
     <section

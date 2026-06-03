@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
   ReactFlow,
   Background,
@@ -35,6 +35,19 @@ export default function FlowCanvas({
   const [edges, setEdges, onEdgesChangeInternal] = useEdgesState(initialEdges);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const reactFlowInstance = useRef<ReactFlowInstance | null>(null);
+
+  // Report the CURRENT nodes/edges to the parent whenever they change. Previously
+  // the change handlers did `setTimeout(() => onNodesChange?.(nodes), 0)`, which
+  // captured the pre-update `nodes`/`edges` from the closure and reported stale
+  // state to the parent. Deriving from the committed state via effects is correct.
+  useEffect(() => {
+    onNodesChange?.(nodes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes]);
+  useEffect(() => {
+    onEdgesChange?.(edges);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edges]);
 
   const onConnect = useCallback(
     (params: Connection) => {
@@ -92,14 +105,8 @@ export default function FlowCanvas({
       <ReactFlow
         nodes={nodes}
         edges={edges}
-        onNodesChange={(changes) => {
-          onNodesChangeInternal(changes);
-          setTimeout(() => onNodesChange?.(nodes), 0);
-        }}
-        onEdgesChange={(changes) => {
-          onEdgesChangeInternal(changes);
-          setTimeout(() => onEdgesChange?.(edges), 0);
-        }}
+        onNodesChange={onNodesChangeInternal}
+        onEdgesChange={onEdgesChangeInternal}
         onConnect={onConnect}
         onInit={(instance) => {
           reactFlowInstance.current = instance;
