@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     demo_enabled: bool = False
     code_executor_enabled: bool = False
 
+    # Explicit CORS allowlist — never "*" together with credentials. Override via
+    # the CORS_ORIGINS env var (comma/JSON list) per environment.
+    cors_origins: list[str] = ["http://localhost:3000"]
+
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")

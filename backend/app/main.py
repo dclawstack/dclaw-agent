@@ -13,6 +13,7 @@ from slowapi.util import get_remote_address
 from starlette.middleware.gzip import GZipMiddleware
 
 from app.api.routes.health import router as health_router
+from app.core.config import settings
 from app.api.v1.api import router as api_router
 from app.core.database import AsyncSessionLocal, engine
 from app.core.logging import configure_logging, get_logger
@@ -76,7 +77,7 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
