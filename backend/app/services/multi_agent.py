@@ -116,11 +116,15 @@ async def execute_team(
             await session.commit()
             continue
 
-        # Temporarily override system_prompt on the first LLM node if specified
-        original_nodes = None
+        # Apply an optional system_prompt override WITHOUT persisting it to the
+        # stored agent definition. Previously this mutated the tracked ORM object
+        # and the subsequent commit() flushed the override into the DB — and if
+        # execution raised before the restore, the override leaked permanently.
+        # Detach agent_def from the session first so its (patched) nodes are never
+        # flushed; agent_def is re-loaded fresh each loop iteration, so this is safe.
         if system_prompt_override:
             import copy
-            original_nodes = copy.deepcopy(agent_def.nodes)
+            session.expunge(agent_def)
             patched_nodes = copy.deepcopy(agent_def.nodes)
             for node in patched_nodes:
                 if node.get("type") == "llm":
@@ -142,11 +146,8 @@ async def execute_team(
 
         await execute_agent(session, agent_run, agent_def)
         await session.refresh(agent_run)
-
-        # Restore original nodes if we patched them
-        if original_nodes is not None:
-            agent_def.nodes = original_nodes
-            await session.commit()
+        # No node restore needed: when overridden, agent_def was expunged above, so
+        # the patched nodes were never tracked/persisted.
 
         step_duration_ms = int((time.time() - step_start) * 1000)
         step_output = agent_run.output or {}
