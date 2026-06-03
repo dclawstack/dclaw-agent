@@ -114,7 +114,11 @@ async def execute_team(
             team_run.logs = list(logs)
             team_run.step_outputs = dict(step_outputs)
             await session.commit()
-            continue
+            # Abort the pipeline on a missing agent (consistent with the
+            # invalid-agent_id path above). Silently continuing corrupts the run
+            # by dropping a step the downstream agents expect.
+            failed = True
+            break
 
         # Apply an optional system_prompt override WITHOUT persisting it to the
         # stored agent definition. Previously this mutated the tracked ORM object

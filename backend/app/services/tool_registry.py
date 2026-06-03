@@ -177,7 +177,7 @@ def _execute_file_reader(inputs: dict[str, Any]) -> dict[str, Any]:
         # Resolve and sandbox
         target = (_WORKSPACE / raw_path).resolve()
         workspace_resolved = _WORKSPACE.resolve()
-        if not str(target).startswith(str(workspace_resolved)):
+        if not target.is_relative_to(workspace_resolved):
             return {"error": "Path traversal detected — access denied"}
         if not target.exists():
             return {"error": f"File not found: {raw_path}"}
