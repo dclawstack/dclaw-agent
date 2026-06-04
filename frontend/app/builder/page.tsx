@@ -6,7 +6,7 @@ import type { Node, Edge } from "@xyflow/react";
 import FlowCanvas from "@/components/flow/FlowCanvas";
 import NodePalette from "@/components/flow/NodePalette";
 import PropertyPanel from "@/components/flow/PropertyPanel";
-import { getAgent, createAgent, createRun, type AgentDefinition } from "@/lib/api";
+import { getAgent, createAgent, updateAgent, createRun, type AgentDefinition } from "@/lib/api";
 
 function BuilderInner() {
   const searchParams = useSearchParams();
@@ -73,7 +73,12 @@ function BuilderInner() {
       })),
       entry_node_id: entry,
     };
-    const agent = await createAgent(payload);
+    // Update the existing agent when one is loaded (via ?agentId=... or a prior
+    // save) instead of creating a duplicate on every save.
+    const existingId = savedAgent?.id || agentId;
+    const agent = existingId
+      ? await updateAgent(existingId, payload)
+      : await createAgent(payload);
     setSavedAgent(agent);
     alert(`Saved agent ${agent.id}`);
   }

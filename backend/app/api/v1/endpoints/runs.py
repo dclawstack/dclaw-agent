@@ -89,7 +89,7 @@ async def create_run_for_agent(
         await execute_agent(session, run, agent)
         await session.refresh(run)
     else:
-        supervisor.schedule(run.id, lambda: run_in_background(run.id, agent.id))
+        await supervisor.schedule(run.id, lambda: run_in_background(run.id, agent.id))
 
     return run
 

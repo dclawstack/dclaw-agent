@@ -74,21 +74,41 @@ _UNOP_MAP: dict[type, Any] = {
 }
 
 
-def _safe_eval(node: ast.AST) -> float | int:
+# DoS guards: bound input size, AST depth, and the magnitude of values/exponents
+# so expressions like `9**9**9` (or deeply nested ones) can't exhaust CPU/memory.
+_MAX_EXPR_LEN = 200
+_MAX_AST_DEPTH = 25
+_MAX_EXPONENT = 100
+_MAX_OPERAND_MAGNITUDE = 10 ** 18
+
+
+def _safe_eval(node: ast.AST, depth: int = 0) -> float | int:
+    if depth > _MAX_AST_DEPTH:
+        raise ValueError("Expression too deeply nested")
     if isinstance(node, ast.Constant):
-        if not isinstance(node.value, (int, float)):
+        if not isinstance(node.value, (int, float)) or isinstance(node.value, bool):
             raise ValueError(f"Unsupported constant type: {type(node.value)}")
         return node.value
     if isinstance(node, ast.BinOp):
         op_fn = _BINOP_MAP.get(type(node.op))
         if op_fn is None:
             raise ValueError(f"Unsupported binary operator: {type(node.op)}")
-        return op_fn(_safe_eval(node.left), _safe_eval(node.right))
+        left = _safe_eval(node.left, depth + 1)
+        right = _safe_eval(node.right, depth + 1)
+        if isinstance(node.op, ast.Pow):
+            if abs(right) > _MAX_EXPONENT:
+                raise ValueError("Exponent too large")
+            if abs(left) > _MAX_OPERAND_MAGNITUDE:
+                raise ValueError("Operand too large")
+        result = op_fn(left, right)
+        if isinstance(result, (int, float)) and abs(result) > _MAX_OPERAND_MAGNITUDE:
+            raise ValueError("Result magnitude too large")
+        return result
     if isinstance(node, ast.UnaryOp):
         op_fn = _UNOP_MAP.get(type(node.op))
         if op_fn is None:
             raise ValueError(f"Unsupported unary operator: {type(node.op)}")
-        return op_fn(_safe_eval(node.operand))
+        return op_fn(_safe_eval(node.operand, depth + 1))
     raise ValueError(f"Unsupported AST node: {type(node)}")
 
 
@@ -130,6 +150,10 @@ async def _execute_web_search(inputs: dict[str, Any]) -> dict[str, Any]:
 def _execute_calculator(inputs: dict[str, Any]) -> dict[str, Any]:
     expression = inputs.get("expression", "")
     try:
+        if len(expression) > _MAX_EXPR_LEN:
+            raise ValueError(
+                f"Expression too long (max {_MAX_EXPR_LEN} characters)"
+            )
         tree = ast.parse(expression, mode="eval")
         result = _safe_eval(tree.body)
         return {"expression": expression, "result": result}

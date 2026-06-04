@@ -124,14 +124,13 @@ async def call_tool(config: dict[str, Any], inputs: dict[str, Any]) -> dict[str,
 
 
 def eval_condition(expr: str, inputs: dict[str, Any]) -> bool:
-    from app.services.safe_expr import UnsafeConditionError, safe_eval
+    from app.services.safe_expr import safe_eval
 
-    try:
-        return bool(safe_eval(expr, inputs))
-    except UnsafeConditionError:
-        raise
-    except Exception:
-        return False
+    # Only UnsafeConditionError (raised by safe_eval) is a deliberate, handled
+    # outcome and is allowed to propagate to the caller as-is. Any
+    # other exception is a genuine runtime error and must propagate rather than be
+    # silently coerced to False, which would misroute the workflow branch.
+    return bool(safe_eval(expr, inputs))
 
 
 def resolve_inputs(node: dict[str, Any], node_outputs: dict[str, Any]) -> dict[str, Any]:

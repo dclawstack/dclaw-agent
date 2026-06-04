@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
 from app.core.config import settings
-from app.core.security import create_access_token, hash_password
+from app.core.security import hash_password
 from app.models.agent import AgentDefinition, AgentRun, StepLog
 from app.models.marketplace_install import MarketplaceInstall
 from app.models.memory import Memory
@@ -338,8 +338,6 @@ async def seed_demo(session: AsyncSession = Depends(get_session)) -> dict[str, A
         return {
             "status": "already_seeded",
             "demo_email": DEMO_EMAIL,
-            "demo_password": DEMO_PASSWORD,
-            "access_token": create_access_token(str(user.id)),
             "user": {
                 "id": str(user.id),
                 "email": user.email,
@@ -409,17 +407,18 @@ async def seed_demo(session: AsyncSession = Depends(get_session)) -> dict[str, A
 
     await session.commit()
 
+    # Do NOT return the demo password or a real access token in the response body:
+    # it leaks into logs/history and acts as a known-account backdoor. Callers
+    # authenticate via the normal /auth/login flow using the documented demo creds.
     return {
         "status": "seeded",
         "demo_email": DEMO_EMAIL,
-        "demo_password": DEMO_PASSWORD,
         "agents": len(agents),
         "teams": 2,
         "memories": len(_demo_memories()),
         "installs": len(installs),
         "runs": len(runs),
         "team_runs": len(team_runs),
-        "access_token": create_access_token(str(user.id)),
         "user": {
             "id": str(user.id),
             "email": user.email,
