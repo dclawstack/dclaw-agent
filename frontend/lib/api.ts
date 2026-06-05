@@ -104,6 +104,22 @@ export async function createAgent(payload: {
   });
 }
 
+export async function updateAgent(
+  id: string,
+  payload: {
+    name?: string;
+    description?: string;
+    nodes?: AgentNode[];
+    edges?: AgentEdge[];
+    entry_node_id?: string;
+  }
+): Promise<AgentDefinition> {
+  return fetchJson<AgentDefinition>(`/api/v1/agent/agents/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function deleteAgent(id: string): Promise<void> {
   await fetchJson<void>(`/api/v1/agent/agents/${id}`, { method: "DELETE" });
 }

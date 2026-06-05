@@ -70,6 +70,7 @@ export default function RunsPage() {
 
       <div className="flex gap-3 mb-4">
         <select
+          aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="border rounded px-2 py-1"
@@ -81,6 +82,7 @@ export default function RunsPage() {
           ))}
         </select>
         <select
+          aria-label="Filter by agent"
           value={agentFilter}
           onChange={(e) => setAgentFilter(e.target.value)}
           className="border rounded px-2 py-1"

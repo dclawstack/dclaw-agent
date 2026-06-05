@@ -24,10 +24,12 @@ class RunSupervisor:
         self._tasks: dict[UUID, asyncio.Task] = {}
         self._lock = asyncio.Lock()
 
-    def schedule(self, run_id: UUID, coro_factory: Callable[[], Awaitable[None]]) -> asyncio.Task:
+    async def schedule(self, run_id: UUID, coro_factory: Callable[[], Awaitable[None]]) -> asyncio.Task:
         task = asyncio.create_task(self._run(run_id, coro_factory()))
-        self._tasks[run_id] = task
-        log.info("run_scheduled", run_id=str(run_id), active=len(self._tasks))
+        async with self._lock:
+            self._tasks[run_id] = task
+            active = len(self._tasks)
+        log.info("run_scheduled", run_id=str(run_id), active=active)
         return task
 
     async def _run(self, run_id: UUID, awaitable: Awaitable[None]) -> None:
@@ -43,7 +45,8 @@ class RunSupervisor:
                 self._tasks.pop(run_id, None)
 
     async def cancel(self, run_id: UUID) -> bool:
-        task = self._tasks.get(run_id)
+        async with self._lock:
+            task = self._tasks.get(run_id)
         if task is None or task.done():
             return False
         task.cancel()
@@ -53,19 +56,22 @@ class RunSupervisor:
             pass
         return True
 
-    def is_running(self, run_id: UUID) -> bool:
-        task = self._tasks.get(run_id)
+    async def is_running(self, run_id: UUID) -> bool:
+        async with self._lock:
+            task = self._tasks.get(run_id)
         return bool(task and not task.done())
 
     async def shutdown(self) -> None:
-        if not self._tasks:
-            return
-        log.info("supervisor_shutdown_waiting", active=len(self._tasks))
-        tasks = list(self._tasks.values())
+        async with self._lock:
+            if not self._tasks:
+                return
+            log.info("supervisor_shutdown_waiting", active=len(self._tasks))
+            tasks = list(self._tasks.values())
         for t in tasks:
             t.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
-        self._tasks.clear()
+        async with self._lock:
+            self._tasks.clear()
 
 
 supervisor = RunSupervisor()

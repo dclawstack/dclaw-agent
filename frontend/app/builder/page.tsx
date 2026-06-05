@@ -6,7 +6,7 @@ import type { Node, Edge } from "@xyflow/react";
 import FlowCanvas from "@/components/flow/FlowCanvas";
 import NodePalette from "@/components/flow/NodePalette";
 import PropertyPanel from "@/components/flow/PropertyPanel";
-import { getAgent, createAgent, createRun, type AgentDefinition } from "@/lib/api";
+import { getAgent, createAgent, updateAgent, createRun, type AgentDefinition } from "@/lib/api";
 
 function BuilderInner() {
   const searchParams = useSearchParams();
@@ -73,7 +73,12 @@ function BuilderInner() {
       })),
       entry_node_id: entry,
     };
-    const agent = await createAgent(payload);
+    // Update the existing agent when one is loaded (via ?agentId=... or a prior
+    // save) instead of creating a duplicate on every save.
+    const existingId = savedAgent?.id || agentId;
+    const agent = existingId
+      ? await updateAgent(existingId, payload)
+      : await createAgent(payload);
     setSavedAgent(agent);
     alert(`Saved agent ${agent.id}`);
   }
@@ -93,11 +98,13 @@ function BuilderInner() {
       <header className="flex items-center justify-between px-4 py-3 bg-white border-b border-gray-200">
         <div className="flex items-center gap-3">
           <input
+            aria-label="Agent name"
             className="text-lg font-semibold border rounded px-2 py-1"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <input
+            aria-label="Agent description"
             className="text-sm text-gray-500 border rounded px-2 py-1"
             placeholder="Description"
             value={description}

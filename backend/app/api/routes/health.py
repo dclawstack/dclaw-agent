@@ -39,7 +39,8 @@ async def _check_ollama() -> tuple[str, str | None]:
 
 
 @router.get("/health/live")
-async def liveness() -> dict[str, str]:
+async def liveness(response: Response) -> dict[str, str]:
+    response.headers["Cache-Control"] = "public, max-age=30"
     return {"status": "ok"}
 
 

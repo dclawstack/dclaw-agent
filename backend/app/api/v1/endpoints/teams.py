@@ -175,7 +175,7 @@ async def create_team_run(
     else:
         from app.services.run_supervisor import supervisor
 
-        supervisor.schedule(
+        await supervisor.schedule(
             team_run.id, lambda: run_team_in_background(team_run.id, team.id)
         )
 

@@ -138,10 +138,13 @@ async def retrieve_memories(
     scored.sort(key=lambda x: x[0], reverse=True)
     top = [m for _, m in scored[:top_k]]
 
-    for mem in top:
-        mem.access_count = (mem.access_count or 0) + 1
-        mem.last_accessed_at = now
-    await session.commit()
+    # Only persist access-tracking when there were actually results to update —
+    # avoid committing the caller's session on every (possibly empty) read.
+    if top:
+        for mem in top:
+            mem.access_count = (mem.access_count or 0) + 1
+            mem.last_accessed_at = now
+        await session.commit()
 
     return top
 

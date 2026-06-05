@@ -32,6 +32,7 @@ function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-3">
       <input
+        aria-label="Email"
         type="email"
         required
         placeholder="Email"
@@ -40,6 +41,7 @@ function LoginForm() {
         className="w-full border rounded px-3 py-2"
       />
       <input
+        aria-label="Password"
         type="password"
         required
         placeholder="Password"

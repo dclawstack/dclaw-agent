@@ -49,6 +49,7 @@ export default function PropertyPanel({
       <div>
         <label className="text-xs text-gray-500">Label</label>
         <input
+          aria-label="Label"
           className="w-full mt-1 px-2 py-1 border rounded text-sm"
           value={String(selected.data?.label || "")}
           onChange={(e) =>
@@ -62,6 +63,7 @@ export default function PropertyPanel({
       <div>
         <label className="text-xs text-gray-500">Config (JSON)</label>
         <textarea
+          aria-label="Config (JSON)"
           className="w-full mt-1 px-2 py-1 border rounded text-sm font-mono"
           rows={10}
           value={config}

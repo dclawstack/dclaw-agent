@@ -40,7 +40,15 @@ app.dependency_overrides[get_db] = override_get_db
 
 
 @pytest_asyncio.fixture(autouse=True)
-async def setup_db():
+async def setup_db(request):
+    # Only provision Postgres for tests that actually use the database. Pure-logic
+    # unit tests (no client/anon_client/auth_user fixture) run without a DB, so the
+    # suite's pure tests can run in CI without a Postgres service. See the `unit`
+    # marker and the backend-unit-tests CI job.
+    _db_fixtures = {"client", "anon_client", "auth_user"}
+    if not (_db_fixtures & set(request.fixturenames)):
+        yield
+        return
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)

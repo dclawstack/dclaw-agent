@@ -7,11 +7,12 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_session
+from app.core.config import settings
 from app.core.security import hash_password
 from app.models.agent import AgentDefinition, AgentRun, StepLog
 from app.models.marketplace_install import MarketplaceInstall
@@ -21,10 +22,24 @@ from app.models.user import User
 
 router = APIRouter()
 
+
+def _require_demo_enabled() -> None:
+    """Fail-closed gate for the demo endpoints.
+
+    These routes are unauthenticated by design AND destructive (clear wipes data)
+    and privilege-granting (seed mints a demo access token). Left open they are an
+    auth-bypass + data-loss vector, so they are disabled unless DEMO_ENABLED=true
+    is set explicitly (never in production). 404 (not 403) so a disabled instance
+    doesn't even advertise the feature.
+    """
+    if not settings.demo_enabled:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+
 DEMO_EMAIL = "demo@dclawstack.io"
 DEMO_PASSWORD = "demo-pass-1234"
 DEMO_DISPLAY = "Demo User"
-DEMO_MEMORY_SCOPE = "demo"
+# Memory page defaults to scope="global" — use the same so seeded memories show up there.
+DEMO_MEMORY_SCOPE = "global"
 DEMO_TEAM_PREFIX = "[Demo] "
 
 
@@ -313,6 +328,7 @@ async def _get_or_create_demo_user(session: AsyncSession) -> User:
 
 @router.post("/seed")
 async def seed_demo(session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    _require_demo_enabled()
     user = await _get_or_create_demo_user(session)
 
     existing = await session.execute(
@@ -322,7 +338,13 @@ async def seed_demo(session: AsyncSession = Depends(get_session)) -> dict[str, A
         return {
             "status": "already_seeded",
             "demo_email": DEMO_EMAIL,
-            "demo_password": DEMO_PASSWORD,
+            "user": {
+                "id": str(user.id),
+                "email": user.email,
+                "display_name": user.display_name,
+                "is_active": user.is_active,
+                "created_at": user.created_at.isoformat(),
+            },
         }
 
     agents = [
@@ -385,21 +407,31 @@ async def seed_demo(session: AsyncSession = Depends(get_session)) -> dict[str, A
 
     await session.commit()
 
+    # Do NOT return the demo password or a real access token in the response body:
+    # it leaks into logs/history and acts as a known-account backdoor. Callers
+    # authenticate via the normal /auth/login flow using the documented demo creds.
     return {
         "status": "seeded",
         "demo_email": DEMO_EMAIL,
-        "demo_password": DEMO_PASSWORD,
         "agents": len(agents),
         "teams": 2,
         "memories": len(_demo_memories()),
         "installs": len(installs),
         "runs": len(runs),
         "team_runs": len(team_runs),
+        "user": {
+            "id": str(user.id),
+            "email": user.email,
+            "display_name": user.display_name,
+            "is_active": user.is_active,
+            "created_at": user.created_at.isoformat(),
+        },
     }
 
 
 @router.post("/clear")
 async def clear_demo(session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    _require_demo_enabled()
     user_row = await session.execute(select(User).where(User.email == DEMO_EMAIL))
     user = user_row.scalar_one_or_none()
 

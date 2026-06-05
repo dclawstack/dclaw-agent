@@ -81,6 +81,14 @@ function ToolCard({ tool, onToggleInstall }: { tool: Tool; onToggleInstall: (slu
               Inputs
             </p>
             <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="border-t border-gray-50">
+                  <th className="py-1 pr-2 font-mono font-medium text-gray-700 w-1/3">
+                    Key
+                  </th>
+                  <th className="py-1 text-gray-500">Type</th>
+                </tr>
+              </thead>
               <tbody>
                 {schemaKeys.map((key) => (
                   <tr key={key} className="border-t border-gray-50">
@@ -134,6 +142,7 @@ function ToolCard({ tool, onToggleInstall }: { tool: Tool; onToggleInstall: (slu
                   {key}
                 </label>
                 <input
+                  aria-label={key}
                   type="text"
                   value={tryIt.values[key] ?? ""}
                   onChange={(e) =>

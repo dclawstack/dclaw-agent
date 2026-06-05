@@ -22,6 +22,20 @@ class Settings(BaseSettings):
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "llama3"
 
+    # Security feature flags — default OFF (fail-closed). Enable explicitly only
+    # in environments where the risk is understood (e.g. an isolated demo box).
+    #   DEMO_ENABLED=true           -> exposes the unauthenticated demo seed/clear
+    #                                  endpoints (they wipe data + mint a token).
+    #   CODE_EXECUTOR_ENABLED=true  -> enables the code_executor builtin tool,
+    #                                  which runs arbitrary Python (RCE). Only turn
+    #                                  on behind a hardened sandbox.
+    demo_enabled: bool = False
+    code_executor_enabled: bool = False
+
+    # Explicit CORS allowlist — never "*" together with credentials. Override via
+    # the CORS_ORIGINS env var (comma/JSON list) per environment.
+    cors_origins: list[str] = ["http://localhost:3000"]
+
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")

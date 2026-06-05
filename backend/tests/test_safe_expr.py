@@ -2,6 +2,8 @@ import pytest
 
 from app.services.safe_expr import UnsafeConditionError, safe_eval
 
+pytestmark = pytest.mark.unit
+
 
 def test_constants_and_arithmetic():
     assert safe_eval("1 + 2 * 3", {}) == 7
