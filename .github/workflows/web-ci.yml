@@ -1,0 +1,38 @@
+name: Web CI
+
+on:
+  push:
+    paths:
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "next.config.ts"
+      - "drizzle.config.ts"
+      - ".github/workflows/web-ci.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "package.json"
+      - "tsconfig.json"
+      - "next.config.ts"
+  workflow_dispatch:
+
+jobs:
+  typecheck-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci || npm install
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+        env:
+          # Pages are force-dynamic; build never connects, but the var must parse.
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          OPENROUTER_API_KEY: ci-placeholder
