@@ -64,12 +64,29 @@
 
 ---
 
+## Status (2026-06-15)
+- **M1–M4 built and verified locally**: `tsc --noEmit` clean, `next build` green (10 routes).
+- **Blocked on PROJECT-KEYS.md** (still empty) for M0b: Neon provision + migrate/seed + Vercel deploy.
+- Code checkpointed on branch `rebuild/resolve-ai-support-agent`.
+
+| Milestone | State |
+|---|---|
+| M0 Scaffold | ✅ done |
+| M1 Data model + migration | ✅ done (migration generated; apply pending DB) |
+| M2 AI engine | ✅ done |
+| M3 Eval harness | ✅ done |
+| M4 Product UI | ✅ done |
+| M0b Provision + deploy | ⛔ blocked on keys |
+| M5 Billing | ⏸ optional / later |
+| M6 Ship | ⏳ after M0b |
+
 ## Progress metrics (mirrored from DB once live)
 | Metric | Target | Current |
 |---|---|---|
-| Milestones complete | 6 / 6 | 0 / 6 |
-| Deployed to Vercel | yes | no |
-| Neon provisioned | yes | no |
-| Demo resolution rate | ≥ 80% on golden suite | — |
+| Milestones complete | 6 / 6 | 5 / 6 (build) |
+| Local build green | yes | ✅ yes |
+| Neon provisioned | yes | no (needs key) |
+| Deployed to Vercel | yes | no (needs key) |
+| Demo resolution rate | ≥ 80% on golden suite | — (after deploy + eval) |
 
-_Last updated: 2026-06-15 (initial)_
+_Last updated: 2026-06-15_
