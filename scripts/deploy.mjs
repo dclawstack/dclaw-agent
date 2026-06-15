@@ -132,13 +132,14 @@ function writeEnv(databaseUrl, keys, appUrl) {
 // ---------- 4. Vercel ----------
 function vercelEnvSet(name, value, token, scope) {
   const s = scope ? ` --scope ${scope}` : "";
+  const t = token ? ` --token ${token}` : "";
   for (const target of ["production", "preview", "development"]) {
     try {
-      sh(`vercel env rm ${name} ${target} --yes --token ${token}${s}`, { stdio: "ignore" });
+      sh(`vercel env rm ${name} ${target} --yes${t}${s}`, { stdio: "ignore" });
     } catch {
       /* not set yet */
     }
-    execSync(`vercel env add ${name} ${target} --token ${token}${s}`, {
+    execSync(`vercel env add ${name} ${target}${t}${s}`, {
       cwd: ROOT,
       input: value,
       stdio: ["pipe", "ignore", "inherit"],
@@ -148,18 +149,26 @@ function vercelEnvSet(name, value, token, scope) {
 }
 
 function deployVercel(keys, databaseUrl, appUrl) {
-  const token = keys.VERCEL_TOKEN;
-  if (!token) die("Need VERCEL_TOKEN in PROJECT-KEYS.md.");
+  // Token is optional: if the Vercel CLI is already logged in we use that auth.
+  const token = keys.VERCEL_TOKEN || "";
+  const t = token ? ` --token ${token}` : "";
   const scope = keys.VERCEL_TEAM_SLUG || "";
   const s = scope ? ` --scope ${scope}` : "";
+  if (!token) {
+    try {
+      log(`Using existing Vercel login: ${shCapture("vercel whoami")}`);
+    } catch {
+      die("No VERCEL_TOKEN and not logged in. Run `vercel login` or add VERCEL_TOKEN.");
+    }
+  }
 
   log("Linking Vercel project…");
   try {
-    sh(`vercel project add ${PROJECT_NAME} --token ${token}${s}`, { stdio: "ignore" });
+    sh(`vercel project add ${PROJECT_NAME}${t}${s}`, { stdio: "ignore" });
   } catch {
     /* already exists */
   }
-  sh(`vercel link --yes --project ${PROJECT_NAME} --token ${token}${s}`);
+  sh(`vercel link --yes --project ${PROJECT_NAME}${t}${s}`);
 
   vercelEnvSet("DATABASE_URL", databaseUrl, token, scope);
   vercelEnvSet("OPENROUTER_API_KEY", keys.OPENROUTER_API_KEY, token, scope);
@@ -171,13 +180,13 @@ function deployVercel(keys, databaseUrl, appUrl) {
 
   log("Connecting git for auto-deploy…");
   try {
-    sh(`vercel git connect --yes --token ${token}${s}`);
+    sh(`vercel git connect --yes${t}${s}`);
   } catch {
     log("git connect skipped (connect manually in Vercel dashboard if needed).");
   }
 
   log("Deploying to production…");
-  const url = shCapture(`vercel deploy --prod --yes --token ${token}${s}`);
+  const url = shCapture(`vercel deploy --prod --yes${t}${s}`);
   return url.split("\n").pop().trim();
 }
 
