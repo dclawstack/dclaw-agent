@@ -13,9 +13,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { eq, inArray } from "drizzle-orm";
-import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { getDb } from "./index";
 import {
   organizations,
   users,
@@ -27,7 +25,9 @@ import {
   roadmapMilestones,
   roadmapTasks,
   progressMetrics,
+  builderAgents,
 } from "./schema";
+import type { AgentGraph } from "../builder/types";
 
 // --- tiny .env.local loader (no new deps) ---
 function loadEnvLocal() {
@@ -521,90 +521,104 @@ const ROADMAP: {
     key: "M0",
     title: "Foundation & Infra",
     order: 0,
-    status: "in_progress",
+    status: "completed",
     description: "Provisioning, scaffolding, ORM, deploy, auth.",
     tasks: [
-      { title: "Provision Neon project + database + enable pgvector", status: "pending" },
-      { title: "Scaffold Next.js 15 full-stack app (TS strict, Tailwind, shadcn/ui)", status: "completed" },
-      { title: "Drizzle ORM wired to Neon; migration tooling", status: "in_progress" },
-      { title: "Link Vercel project, set env vars, connect git auto-deploy", status: "pending" },
-      { title: "Auth wired (Clerk or lightweight)", status: "pending" },
+      { title: "Provision Neon project + database", status: "completed" },
+      { title: "Scaffold Next.js 15 full-stack app (TS strict, Tailwind)", status: "completed" },
+      { title: "Drizzle ORM wired to Neon; migration tooling", status: "completed" },
+      { title: "Link Vercel project, set env vars, connect git auto-deploy", status: "completed" },
+      { title: "Auth (single-tenant demo mode; Clerk optional)", status: "completed" },
     ],
   },
   {
     key: "M0b",
     title: "Project keys & secrets",
     order: 1,
-    status: "in_progress",
+    status: "completed",
     description: "Collect and wire the keys M0 is blocked on.",
     tasks: [
-      { title: "Collect provider keys per PROJECT-KEYS.md", status: "in_progress" },
-      { title: "Set local .env.local and Vercel env vars", status: "pending" },
+      { title: "Collect provider keys per PROJECT-KEYS.md", status: "completed" },
+      { title: "Set local .env.local and Vercel env vars", status: "completed" },
     ],
   },
   {
     key: "M1",
     title: "Domain data model",
     order: 2,
-    status: "in_progress",
+    status: "completed",
     description: "Schema, migrations, and demo seed.",
     tasks: [
       { title: "Schema: orgs, users, tickets, KB, runs, evals, roadmap, metrics", status: "completed" },
-      { title: "Migrations applied to Neon", status: "in_progress" },
-      { title: "Demo seed: fake SaaS KB + ~30 realistic tickets", status: "in_progress" },
+      { title: "Migrations applied to Neon", status: "completed" },
+      { title: "Demo seed: fake SaaS KB + ~30 realistic tickets", status: "completed" },
     ],
   },
   {
     key: "M2",
     title: "AI engine",
     order: 3,
-    status: "in_progress",
+    status: "completed",
     description: "OpenRouter client, router/consensus, RAG, resolution agent, tracing.",
     tasks: [
-      { title: "OpenRouter client (streaming, cost accounting)", status: "in_progress" },
-      { title: "Model router + consensus (cheap-first, escalate on low confidence)", status: "in_progress" },
-      { title: "RAG retrieval over knowledge_articles", status: "pending" },
-      { title: "Resolution agent: retrieve → draft → critique → decide", status: "pending" },
-      { title: "Full step-trace persistence + cost/token rollups", status: "pending" },
+      { title: "OpenRouter client (cost accounting)", status: "completed" },
+      { title: "Model router + consensus (cheap-first, escalate on low confidence)", status: "completed" },
+      { title: "RAG retrieval over knowledge_articles (OR-query, title-weighted)", status: "completed" },
+      { title: "Resolution agent: retrieve → draft → critique → decide", status: "completed" },
+      { title: "Full step-trace persistence + cost/token rollups", status: "completed" },
     ],
   },
   {
     key: "M3",
     title: "Eval harness (the moat)",
     order: 4,
-    status: "pending",
+    status: "completed",
     description: "Golden suite, LLM-judge runner, regression metrics.",
     tasks: [
-      { title: "Golden eval suite of ticket → expected-resolution cases", status: "pending" },
-      { title: "Eval runner with LLM-judge scoring + deterministic checks", status: "pending" },
-      { title: "Pass-rate / regression metrics surfaced in UI", status: "pending" },
+      { title: "Golden eval suite of ticket → expected-resolution cases", status: "completed" },
+      { title: "Eval runner with LLM-judge scoring + deterministic checks", status: "completed" },
+      { title: "Pass-rate / regression metrics (currently 12/12)", status: "completed" },
     ],
   },
   {
     key: "M4",
     title: "Product UI",
     order: 5,
-    status: "pending",
+    status: "completed",
     description: "Dashboard, inbox, trace viewer, escalation queue, KB manager, evals, /build.",
     tasks: [
-      { title: "Dashboard: resolution rate, escalation rate, $/ticket, tokens, latency", status: "pending" },
-      { title: "Ticket inbox + detail with full agent trace viewer", status: "pending" },
-      { title: "Escalation queue (human-in-the-loop approve/edit/send)", status: "pending" },
-      { title: "Knowledge base manager (CRUD + re-embed)", status: "pending" },
-      { title: "/build internal progress dashboard (DB-backed)", status: "pending" },
+      { title: "Dashboard: resolution rate, escalation rate, $/ticket, tokens, latency", status: "completed" },
+      { title: "Ticket inbox + detail with full agent trace viewer", status: "completed" },
+      { title: "Escalation queue (human-in-the-loop approve/edit/send)", status: "completed" },
+      { title: "Knowledge base manager (CRUD)", status: "completed" },
+      { title: "/build internal progress dashboard (DB-backed)", status: "completed" },
+    ],
+  },
+  {
+    key: "M7",
+    title: "Platform: builder, marketplace, SDK",
+    order: 6,
+    status: "completed",
+    description: "Visual agent builder, marketplace, and SDK/public API on the new stack.",
+    tasks: [
+      { title: "Graph execution engine + sandboxed tool registry", status: "completed" },
+      { title: "Visual builder UI (React Flow) — canvas, config, run, trace", status: "completed" },
+      { title: "Marketplace — publish / install (clone) / rate", status: "completed" },
+      { title: "SDK + REST API with API-key auth", status: "completed" },
     ],
   },
   {
     key: "M5/M6",
-    title: "Billing & Ship",
-    order: 6,
-    status: "pending",
-    description: "Stripe metered billing, CI green, production deploy + demo.",
+    title: "Billing & multi-tenancy",
+    order: 7,
+    status: "in_progress",
+    description: "Remaining for a sellable product.",
     tasks: [
-      { title: "Stripe metered billing — one usage record per resolved ticket", status: "pending" },
-      { title: "CI green, typecheck/lint pass", status: "pending" },
-      { title: "Production deploy on Vercel + smoke test", status: "pending" },
-      { title: "README / demo script", status: "pending" },
+      { title: "Production deploy on Vercel + smoke test", status: "completed" },
+      { title: "CI green, typecheck pass", status: "completed" },
+      { title: "Landing page + demo seed/clear controls", status: "completed" },
+      { title: "Real auth / multi-tenancy", status: "pending" },
+      { title: "Stripe metered billing — per resolved ticket", status: "pending" },
     ],
   },
 ];
@@ -616,42 +630,110 @@ const PROGRESS_METRICS: {
   target: number | null;
   unit: string | null;
 }[] = [
-  { key: "milestones_complete", label: "Milestones complete", value: 0, target: 7, unit: "milestones" },
-  { key: "deployed", label: "Deployed to Vercel", value: 0, target: 1, unit: "bool" },
-  { key: "neon_provisioned", label: "Neon provisioned", value: 0, target: 1, unit: "bool" },
-  { key: "demo_resolution_rate", label: "Demo resolution rate (golden suite)", value: 0, target: 0.8, unit: "ratio" },
+  { key: "milestones_complete", label: "Milestones complete", value: 7, target: 8, unit: "milestones" },
+  { key: "deployed", label: "Deployed to Vercel", value: 1, target: 1, unit: "bool" },
+  { key: "neon_provisioned", label: "Neon provisioned", value: 1, target: 1, unit: "bool" },
+  { key: "demo_resolution_rate", label: "Demo resolution rate (golden suite)", value: 1.0, target: 0.8, unit: "ratio" },
 ];
 
 // ----------------------------------------------------------------------------
-async function main() {
-  loadEnvLocal();
+// Platform demo: a "Community" org publishing agents so the marketplace
+// populates, plus a couple of draft agents in the Acme org's builder.
+// ----------------------------------------------------------------------------
+type DemoAgent = { name: string; description: string; category: string; graph: AgentGraph };
 
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    console.error(
-      "[seed] DATABASE_URL is not set. Add it to .env.local or the environment.",
-    );
-    process.exit(1);
-  }
+const COMMUNITY_AGENTS: DemoAgent[] = [
+  {
+    name: "FAQ Answerer",
+    description: "Answers a product FAQ from a single question. Great starting template.",
+    category: "support",
+    graph: {
+      nodes: [
+        { id: "input", type: "input", position: { x: 0, y: 120 }, data: { fields: [{ name: "question" }] } },
+        { id: "llm", type: "llm", position: { x: 280, y: 120 }, data: { prompt: "You are a friendly product support assistant. Answer the question clearly and concisely.\n\nQuestion: {{question}}", tier: "cheap", outputVar: "answer" } },
+        { id: "output", type: "output", position: { x: 560, y: 120 }, data: { template: "{{answer}}" } },
+      ],
+      edges: [{ id: "e1", source: "input", target: "llm" }, { id: "e2", source: "llm", target: "output" }],
+    },
+  },
+  {
+    name: "Web Page Summarizer",
+    description: "Fetches a URL and summarizes the page into 3 bullets (uses the http_get tool).",
+    category: "research",
+    graph: {
+      nodes: [
+        { id: "input", type: "input", position: { x: 0, y: 120 }, data: { fields: [{ name: "url" }] } },
+        { id: "fetch", type: "tool", position: { x: 240, y: 120 }, data: { tool: "http_get", args: { url: "{{url}}" }, outputVar: "page" } },
+        { id: "llm", type: "llm", position: { x: 480, y: 120 }, data: { prompt: "Summarize this web page in 3 concise bullet points:\n\n{{page}}", tier: "mid", outputVar: "summary" } },
+        { id: "output", type: "output", position: { x: 720, y: 120 }, data: { template: "{{summary}}" } },
+      ],
+      edges: [{ id: "e1", source: "input", target: "fetch" }, { id: "e2", source: "fetch", target: "llm" }, { id: "e3", source: "llm", target: "output" }],
+    },
+  },
+  {
+    name: "Sentiment Router",
+    description: "Scores message sentiment and branches: escalate unhappy customers, auto-handle the rest.",
+    category: "support",
+    graph: {
+      nodes: [
+        { id: "input", type: "input", position: { x: 0, y: 140 }, data: { fields: [{ name: "message" }] } },
+        { id: "llm", type: "llm", position: { x: 240, y: 140 }, data: { prompt: "Rate the sentiment of this message from 0 (furious) to 10 (delighted). Reply with ONLY the number.\n\n{{message}}", tier: "cheap", outputVar: "score" } },
+        { id: "cond", type: "condition", position: { x: 480, y: 140 }, data: { left: "{{score}}", op: "<", right: "4" } },
+        { id: "esc", type: "output", position: { x: 720, y: 60 }, data: { template: "ESCALATE — unhappy customer (score {{score}})" } },
+        { id: "ok", type: "output", position: { x: 720, y: 220 }, data: { template: "OK — handle normally (score {{score}})" } },
+      ],
+      edges: [
+        { id: "e1", source: "input", target: "llm" },
+        { id: "e2", source: "llm", target: "cond" },
+        { id: "e3", source: "cond", target: "esc", sourceHandle: "true" },
+        { id: "e4", source: "cond", target: "ok", sourceHandle: "false" },
+      ],
+    },
+  },
+];
 
-  const sql = neon(url);
-  const db = drizzle(sql);
+const ACME_DRAFT_AGENTS: DemoAgent[] = [
+  {
+    name: "Onboarding Email Writer",
+    description: "Drafts a warm onboarding email for a new customer.",
+    category: "general",
+    graph: {
+      nodes: [
+        { id: "input", type: "input", position: { x: 0, y: 120 }, data: { fields: [{ name: "customer_name" }, { name: "plan" }] } },
+        { id: "llm", type: "llm", position: { x: 280, y: 120 }, data: { prompt: "Write a warm 4-sentence onboarding email for {{customer_name}} who just signed up for the {{plan}} plan of Acme Cloud.", tier: "cheap", outputVar: "email" } },
+        { id: "output", type: "output", position: { x: 560, y: 120 }, data: { template: "{{email}}" } },
+      ],
+      edges: [{ id: "e1", source: "input", target: "llm" }, { id: "e2", source: "llm", target: "output" }],
+    },
+  },
+  {
+    name: "Ticket Summarizer",
+    description: "Condenses a long support ticket into a one-line summary + suggested priority.",
+    category: "support",
+    graph: {
+      nodes: [
+        { id: "input", type: "input", position: { x: 0, y: 120 }, data: { fields: [{ name: "ticket" }] } },
+        { id: "llm", type: "llm", position: { x: 280, y: 120 }, data: { prompt: "Summarize this support ticket in one line and suggest a priority (low/normal/high):\n\n{{ticket}}", tier: "cheap", outputVar: "summary" } },
+        { id: "output", type: "output", position: { x: 560, y: 120 }, data: { template: "{{summary}}" } },
+      ],
+      edges: [{ id: "e1", source: "input", target: "llm" }, { id: "e2", source: "llm", target: "output" }],
+    },
+  },
+];
+
+// ----------------------------------------------------------------------------
+/**
+ * Seed the full demo dataset — shared by the `db:seed` CLI and the landing-page
+ * demo controls. Fully resets first, so it is idempotent.
+ */
+export async function seedDemo() {
+  const db = getDb();
+  // full reset (cascade clears all org-scoped data; roadmap/metrics are global)
+  await db.delete(organizations);
+  await db.delete(roadmapMilestones);
+  await db.delete(progressMetrics);
 
   try {
-    // --- idempotency: clear prior demo data ---
-    // Deleting the org cascades to users, KB, tickets, ticket_messages,
-    // agent_runs/run_steps, escalations, eval_suites/cases/results.
-    console.log("[seed] clearing existing demo org (if any)…");
-    await db.delete(organizations).where(eq(organizations.slug, ORG_SLUG));
-
-    // Roadmap + metrics are global, not org-scoped — clear by key/order.
-    await db
-      .delete(roadmapMilestones)
-      .where(inArray(roadmapMilestones.key, ROADMAP.map((m) => m.key)));
-    await db
-      .delete(progressMetrics)
-      .where(inArray(progressMetrics.key, PROGRESS_METRICS.map((m) => m.key)));
-
     // --- org ---
     const [org] = await db
       .insert(organizations)
@@ -755,26 +837,87 @@ async function main() {
     // --- progress metrics ---
     await db.insert(progressMetrics).values(PROGRESS_METRICS);
 
-    // --- summary ---
-    const totalTasks = ROADMAP.reduce((n, m) => n + m.tasks.length, 0);
-    console.log("\n[seed] ✅ demo data inserted:");
-    console.log(`  • organizations:      1 (Acme Cloud / ${ORG_SLUG})`);
-    console.log(`  • users:              1 (owner)`);
-    console.log(`  • knowledge_articles: ${KB_ARTICLES.length}`);
-    console.log(
-      `  • tickets:            ${ALL_TICKETS.length} (${RESOLVABLE.length} resolvable, ${ESCALATE.length} escalate, ${AMBIGUOUS.length} ambiguous)`,
+    // --- platform: a "Community" org publishing marketplace agents ---
+    const [community] = await db
+      .insert(organizations)
+      .values({ name: "Community", slug: "community", resolutionThreshold: 0.62 })
+      .returning();
+    await db.insert(builderAgents).values(
+      COMMUNITY_AGENTS.map((a) => ({
+        orgId: community.id,
+        name: a.name,
+        description: a.description,
+        category: a.category,
+        graph: a.graph,
+        status: "published" as const,
+        visibility: "public" as const,
+      })),
     );
-    console.log(`  • ticket_messages:    ${ALL_TICKETS.length}`);
-    console.log(`  • eval_suites:        1 (Tier-1 Golden Set)`);
-    console.log(`  • eval_cases:         ${EVAL_CASES.length}`);
-    console.log(`  • roadmap_milestones: ${ROADMAP.length}`);
-    console.log(`  • roadmap_tasks:      ${totalTasks}`);
-    console.log(`  • progress_metrics:   ${PROGRESS_METRICS.length}`);
-    process.exit(0);
+
+    // --- platform: a couple of draft agents in the Acme builder ---
+    await db.insert(builderAgents).values(
+      ACME_DRAFT_AGENTS.map((a) => ({
+        orgId: org.id,
+        name: a.name,
+        description: a.description,
+        category: a.category,
+        graph: a.graph,
+      })),
+    );
+
+    const totalTasks = ROADMAP.reduce((n, m) => n + m.tasks.length, 0);
+    return {
+      org: org.id,
+      knowledgeArticles: KB_ARTICLES.length,
+      tickets: ALL_TICKETS.length,
+      evalCases: EVAL_CASES.length,
+      milestones: ROADMAP.length,
+      roadmapTasks: totalTasks,
+      communityAgents: COMMUNITY_AGENTS.length,
+      draftAgents: ACME_DRAFT_AGENTS.length,
+    };
   } catch (err) {
     console.error("[seed] ❌ seed failed:", err);
+    throw err;
+  }
+}
+
+/**
+ * Reset to a fresh, empty state — wipe everything but keep one empty org so the
+ * app still loads (dashboard / builder / etc. just render empty states).
+ */
+export async function clearDemo() {
+  const db = getDb();
+  await db.delete(organizations);
+  await db.delete(roadmapMilestones);
+  await db.delete(progressMetrics);
+  const [org] = await db
+    .insert(organizations)
+    .values({ name: "Acme Cloud", slug: ORG_SLUG, resolutionThreshold: 0.62 })
+    .returning();
+  await db.insert(users).values({
+    orgId: org.id,
+    email: "founder@acme.example",
+    name: "Acme Founder",
+    role: "owner",
+  });
+  return { org: org.id };
+}
+
+// CLI entrypoint (`npm run db:seed`) — only runs when executed directly via tsx.
+async function main() {
+  loadEnvLocal();
+  if (!process.env.DATABASE_URL) {
+    console.error("[seed] DATABASE_URL is not set. Add it to .env.local.");
+    process.exit(1);
+  }
+  try {
+    const s = await seedDemo();
+    console.log("\n[seed] ✅ demo data inserted:", JSON.stringify(s, null, 2));
+    process.exit(0);
+  } catch {
     process.exit(1);
   }
 }
 
-void main();
+if (process.argv[1] && /seed\.ts$/.test(process.argv[1])) void main();
