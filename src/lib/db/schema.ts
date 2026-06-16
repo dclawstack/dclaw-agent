@@ -273,3 +273,10 @@ export const stepRelations = relations(runSteps, ({ one }) => ({
 export const milestoneRelations = relations(roadmapMilestones, ({ many }) => ({
   tasks: many(roadmapTasks),
 }));
+
+export const roadmapTaskRelations = relations(roadmapTasks, ({ one }) => ({
+  milestone: one(roadmapMilestones, {
+    fields: [roadmapTasks.milestoneId],
+    references: [roadmapMilestones.id],
+  }),
+}));
