@@ -658,7 +658,7 @@ async function main() {
       .values({
         name: "Acme Cloud",
         slug: ORG_SLUG,
-        resolutionThreshold: 0.72,
+        resolutionThreshold: 0.62,
       })
       .returning();
     console.log(`[seed] org: ${org.name} (${org.id})`);

@@ -56,8 +56,10 @@ export function decidePrompt(ticket: TicketInput, draft: string, critiqueIssues:
       role: "system" as const,
       content:
         "Decide whether this drafted support reply is safe to send AUTONOMOUSLY or must be escalated to a human. " +
-        "Escalate if: the reply is not fully grounded, the issue involves refunds/legal/security/account-deletion, " +
-        "the customer is angry, or anything is uncertain. " +
+        "Resolve routine, factual how-to questions whenever the draft is well grounded in the knowledge base. " +
+        "Escalate ONLY if: the reply is not grounded in the KB, OR the issue involves refunds, legal threats, " +
+        "security/account compromise, or account/data deletion, OR the customer is clearly angry. " +
+        "Do not escalate merely because a topic feels sensitive if the KB fully answers it. " +
         'Respond as strict JSON: {"action": "resolve" | "escalate", "confidence": number (0..1), "reason": string}.',
     },
     {

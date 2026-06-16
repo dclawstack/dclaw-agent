@@ -13,13 +13,13 @@ export interface ModelSpec {
   outputPer1M: number;
 }
 
+// Slugs verified against the live OpenRouter /models catalog. Prices USD per 1M.
 export const MODELS: ModelSpec[] = [
-  { id: "meta-llama/llama-3.1-8b-instruct", tier: "cheap", inputPer1M: 0.05, outputPer1M: 0.08 },
   { id: "openai/gpt-4o-mini", tier: "cheap", inputPer1M: 0.15, outputPer1M: 0.6 },
-  { id: "google/gemini-2.0-flash-001", tier: "mid", inputPer1M: 0.1, outputPer1M: 0.4 },
+  { id: "google/gemini-2.5-flash-lite", tier: "mid", inputPer1M: 0.1, outputPer1M: 0.4 },
   { id: "anthropic/claude-3.5-haiku", tier: "mid", inputPer1M: 0.8, outputPer1M: 4 },
   { id: "openai/gpt-4o", tier: "strong", inputPer1M: 2.5, outputPer1M: 10 },
-  { id: "anthropic/claude-3.7-sonnet", tier: "strong", inputPer1M: 3, outputPer1M: 15 },
+  { id: "google/gemini-2.5-pro", tier: "strong", inputPer1M: 1.25, outputPer1M: 10 },
 ];
 
 const BY_ID = new Map(MODELS.map((m) => [m.id, m]));

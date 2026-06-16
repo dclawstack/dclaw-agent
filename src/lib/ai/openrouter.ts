@@ -49,7 +49,7 @@ export async function complete(opts: CompleteOpts): Promise<CompletionResult> {
           Authorization: `Bearer ${env.openRouterKey()}`,
           "Content-Type": "application/json",
           "HTTP-Referer": env.appUrl(),
-          "X-Title": "Resolve — AI Support Agent",
+          "X-Title": "Resolve - AI Support Agent",
         },
         body: JSON.stringify(body),
       });
