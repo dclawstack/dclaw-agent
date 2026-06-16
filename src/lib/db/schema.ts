@@ -280,3 +280,133 @@ export const roadmapTaskRelations = relations(roadmapTasks, ({ one }) => ({
     references: [roadmapMilestones.id],
   }),
 }));
+
+// ============================================================================
+// PLATFORM: visual agent builder, marketplace, SDK/API
+// ============================================================================
+
+export const agentStatus = pgEnum("agent_status", ["draft", "published"]);
+export const agentVisibility = pgEnum("agent_visibility", ["private", "public"]);
+export const execStatus = pgEnum("exec_status", ["running", "succeeded", "failed"]);
+
+/**
+ * A user-built agent: a node graph authored in the visual builder.
+ * `graph` is { nodes: BuilderNode[], edges: BuilderEdge[] } (see lib/builder/types).
+ */
+export const builderAgents = pgTable("builder_agents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description"),
+  category: text("category").notNull().default("general"),
+  graph: jsonb("graph").notNull(),
+  status: agentStatus("status").notNull().default("draft"),
+  visibility: agentVisibility("visibility").notNull().default("private"),
+  // marketplace provenance: where a public agent was cloned from (null if original)
+  forkedFrom: uuid("forked_from"),
+  installCount: integer("install_count").notNull().default(0),
+  ratingSum: integer("rating_sum").notNull().default(0),
+  ratingCount: integer("rating_count").notNull().default(0),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const builderExecutions = pgTable("builder_executions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  agentId: uuid("agent_id")
+    .notNull()
+    .references(() => builderAgents.id, { onDelete: "cascade" }),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  status: execStatus("status").notNull().default("running"),
+  input: jsonb("input"),
+  output: jsonb("output"),
+  error: text("error"),
+  costUsd: doublePrecision("cost_usd").notNull().default(0),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+  latencyMs: integer("latency_ms").notNull().default(0),
+  source: text("source").notNull().default("ui"), // ui | api
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  finishedAt: timestamp("finished_at"),
+});
+
+export const builderExecutionSteps = pgTable("builder_execution_steps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  executionId: uuid("execution_id")
+    .notNull()
+    .references(() => builderExecutions.id, { onDelete: "cascade" }),
+  idx: integer("idx").notNull(),
+  nodeId: text("node_id").notNull(),
+  nodeType: text("node_type").notNull(),
+  label: text("label").notNull(),
+  model: text("model"),
+  input: jsonb("input"),
+  output: jsonb("output"),
+  costUsd: doublePrecision("cost_usd").notNull().default(0),
+  latencyMs: integer("latency_ms").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const marketplaceInstalls = pgTable("marketplace_installs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  sourceAgentId: uuid("source_agent_id")
+    .notNull()
+    .references(() => builderAgents.id, { onDelete: "cascade" }),
+  clonedAgentId: uuid("cloned_agent_id").references(() => builderAgents.id, {
+    onDelete: "set null",
+  }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const agentRatings = pgTable("agent_ratings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  agentId: uuid("agent_id")
+    .notNull()
+    .references(() => builderAgents.id, { onDelete: "cascade" }),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  stars: integer("stars").notNull(),
+  review: text("review"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const apiKeys = pgTable("api_keys", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orgId: uuid("org_id")
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  prefix: text("prefix").notNull(), // first chars shown in UI
+  keyHash: text("key_hash").notNull(), // sha-256 of the full key
+  lastUsedAt: timestamp("last_used_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const builderAgentRelations = relations(builderAgents, ({ many }) => ({
+  executions: many(builderExecutions),
+  ratings: many(agentRatings),
+}));
+
+export const builderExecutionRelations = relations(builderExecutions, ({ many, one }) => ({
+  steps: many(builderExecutionSteps),
+  agent: one(builderAgents, {
+    fields: [builderExecutions.agentId],
+    references: [builderAgents.id],
+  }),
+}));
+
+export const builderExecutionStepRelations = relations(builderExecutionSteps, ({ one }) => ({
+  execution: one(builderExecutions, {
+    fields: [builderExecutionSteps.executionId],
+    references: [builderExecutions.id],
+  }),
+}));

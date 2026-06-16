@@ -8,6 +8,13 @@
       "when": 1781519877103,
       "tag": "0000_flimsy_gwen_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1781595347057,
+      "tag": "0001_strong_may_parker",
+      "breakpoints": true
     }
   ]
 }
